@@ -1,0 +1,94 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: coffee-log-backend
+  labels:
+    app: coffee-log-backend
+spec:
+  selector:
+    app: coffee-log-backend
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: coffee-log-backend
+  labels:
+    app: coffee-log-backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: coffee-log-backend
+  template:
+    metadata:
+      labels:
+        app: coffee-log-backend
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      containers:
+        - name: backend
+          image: coffee-log-backend
+          ports:
+            - name: http
+              containerPort: 8000
+          env:
+            - name: DB_HOST
+              value: coffee-log-db
+            - name: DB_NAME
+              value: coffeelog
+            - name: DB_USER
+              value: coffeelog
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: coffee-log-db
+                  key: password
+            - name: TZ
+              value: Asia/Seoul
+            - name: AUTH_USER
+              valueFrom:
+                secretKeyRef:
+                  name: coffee-log-auth
+                  key: username
+            - name: AUTH_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: coffee-log-auth
+                  key: password
+            - name: SESSION_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: coffee-log-auth
+                  key: session-secret
+                  optional: true
+          startupProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 24
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 20
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false

@@ -1,0 +1,15 @@
+write-kubeconfig-mode: "0644"
+
+# CNI·NetworkPolicy·kube-proxy 비활성( Cilium CNI 사용)
+flannel-backend: "none"
+disable-network-policy: true
+disable-kube-proxy: true
+
+# traefik, servicelb 비활성화
+disable:
+  - traefik
+  - servicelb
+
+# 파드·서비스 IP 대역 (k3s 기본값)
+cluster-cidr: "10.42.0.0/16"
+service-cidr: "10.43.0.0/16"

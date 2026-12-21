@@ -12,6 +12,7 @@
 | 3 | [AWS Site-to-Site VPN](03-aws-site-to-site-vpn/) | AWS Site-to-Site VPN, Openswan(IPsec), VPC 라우팅 | 개인 학습 |
 | 4 | [MariaDB MHA 마스터 전환](04-mariadb-mha/) | MariaDB 10.6 Replication, MHA, Docker | 개인 학습 |
 | 5 | [로컬 LLM 환경](05-local-llm/) | llama.cpp, LiteLLM, SearXNG, Open WebUI, Claude Code, Gemini CLI, WSL2 | 개인 학습 |
+| 6 | [Mini PC k3s 홈랩](06-minipc-k3s/) | k3s, Cilium·Gateway API, Gitea Actions, Argo CD(GitOps), kube-prometheus-stack, llama.cpp, Hermes, Cloudflare Tunnel | 개인 학습 |
 
 
 - IP·도메인·계정·비밀번호·토큰은 모두 예시 값입니다.

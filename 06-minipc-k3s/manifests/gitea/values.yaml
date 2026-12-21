@@ -1,0 +1,90 @@
+replicaCount: 1
+
+strategy:
+  type: Recreate
+
+image:
+  rootless: true
+
+#차트에 포함된 DB·캐시 하위 차트 false
+postgresql-ha:
+  enabled: false
+postgresql:
+  enabled: false
+valkey-cluster:
+  enabled: false
+valkey:
+  enabled: false
+
+redis-cluster:
+  enabled: false
+redis:
+  enabled: false
+
+##ingress false
+ingress:
+  enabled: false
+
+service:
+  http:
+    type: ClusterIP
+    port: 3000
+
+  ssh:
+    type: NodePort
+    port: 22
+    nodePort: 30022
+
+persistence:
+  enabled: true
+  size: 20Gi
+  storageClass: local-path
+  accessModes:
+    - ReadWriteOnce
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 1Gi
+
+gitea:
+  admin:
+    existingSecret: gitea-admin
+    email: "admin@example.com"
+    passwordMode: initialOnlyNoReset
+
+  # Prometheus 지표 serviceMonitor는 이후 monitoring 설치한 후 true 로 바꾸고 helm upgrade
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: false
+
+  config:
+    server:
+      DOMAIN: example.com
+      ROOT_URL: http://gitea.example.com/
+      SSH_DOMAIN: gitea.example.com
+      SSH_PORT: 30022
+    database:
+      DB_TYPE: sqlite3
+    session:
+      PROVIDER: memory
+    cache:
+      ADAPTER: memory
+    queue:
+      TYPE: level
+    actions:
+      ENABLED: true
+      DEFAULT_ACTIONS_URL: github
+    packages:
+      ENABLED: true
+    service:
+      DISABLE_REGISTRATION: true            # 회원가입 비활성화 , 관리자만 로그인
+    repository:
+      DEFAULT_BRANCH: main
+    webhook:
+      ALLOWED_HOST_LIST: private
+    time:
+      DEFAULT_UI_LOCATION: Asia/Seoul

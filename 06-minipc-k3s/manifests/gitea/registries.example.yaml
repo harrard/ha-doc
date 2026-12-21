@@ -1,0 +1,10 @@
+mirrors:
+  "gitea.example.com":
+    endpoint:
+      - "http://gitea.example.com"
+
+configs:
+  "gitea.example.com":
+    auth:
+      username: user
+      password: <GITEA_TOKEN>

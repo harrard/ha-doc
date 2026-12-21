@@ -1,0 +1,59 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: coffee-log-backend
+  namespace: coffee-log
+spec:
+  selector:
+    matchLabels:
+      app: coffee-log-backend
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 60s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: coffee-log
+  namespace: coffee-log
+spec:
+  groups:
+    - name: coffee-log.beans
+      rules:
+        - alert: BeanStockLow
+          expr: coffee_bean_stock_grams <= on() group_left() coffee_alert_stock_threshold_grams
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.bean }} 재고 임박"
+            description: "{{ $labels.bean }} 재고가 {{ $value }}g 남았습니다."
+        - alert: BeanRoastOld
+          expr: >-
+            (coffee_bean_days_since_roast > on() group_left() coffee_alert_roast_max_days)
+            and on(bean_id) (coffee_bean_stock_grams > 0)
+          for: 10m
+          labels:
+            severity: info
+          annotations:
+            summary: "{{ $labels.bean }} 로스팅 경과"
+            description: "{{ $labels.bean }} 로스팅 후 {{ $value }}일이 지났습니다."
+    - name: coffee-log.app
+      rules:
+        - alert: CoffeeLogBackendDown
+          expr: up{job="coffee-log-backend"} == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Coffee Log API 응답 없음"
+        - alert: CoffeeLogHighErrorRate
+          expr: >-
+            sum(rate(coffee_http_requests_total{status=~"5.."}[5m]))
+            / sum(rate(coffee_http_requests_total[5m])) > 0.05
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Coffee Log API 5xx 비율 5% 초과"

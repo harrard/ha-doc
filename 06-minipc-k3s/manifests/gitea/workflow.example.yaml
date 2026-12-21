@@ -1,0 +1,41 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+
+env:
+  REGISTRY: gitea.example.com
+  OWNER: user
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 태그 정하기 (커밋 해시 앞 8자리)
+        run: echo "TAG=${GITHUB_SHA::8}" >> "$GITHUB_ENV"
+
+      - name: 레지스트리 로그인
+        run: echo "${{ secrets.REGISTRY_TOKEN }}" | docker login "$REGISTRY" -u "${{ secrets.REGISTRY_USER }}" --password-stdin
+
+      - name: backend 빌드·push
+        run: |
+          docker build -t "$REGISTRY/$OWNER/coffee-log-backend:$TAG" backend
+          docker push "$REGISTRY/$OWNER/coffee-log-backend:$TAG"
+
+      - name: frontend 빌드·push
+        run: |
+          docker build -t "$REGISTRY/$OWNER/coffee-log-frontend:$TAG" frontend
+          docker push "$REGISTRY/$OWNER/coffee-log-frontend:$TAG"
+
+      - name: gitops 저장소의 이미지 태그 변경
+        run: |
+          git clone "http://${{ secrets.REGISTRY_USER }}:${{ secrets.REGISTRY_TOKEN }}@$REGISTRY/$OWNER/gitops.git" /tmp/gitops
+          cd /tmp/gitops/coffee-log
+          sed -i -E "s/(newTag: ).*/\1\"$TAG\"/" kustomization.yaml
+          git config user.name "gitea-actions"
+          git config user.email "actions@home.lan"
+          git commit -am "coffee-log: $TAG"
+          git push

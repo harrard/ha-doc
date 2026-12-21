@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: coffee-log
+
+resources:
+  - namespace.yaml
+  - postgres.yaml
+  - backend.yaml
+  - frontend.yaml
+  - httproute.yaml
+  - monitoring.yaml
+
+images:
+  - name: coffee-log-backend
+    newName: gitea.example.com/user/coffee-log-backend
+    newTag: latest
+  - name: coffee-log-frontend
+    newName: gitea.example.com/user/coffee-log-frontend
+    newTag: latest

@@ -1,0 +1,52 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: coffee-log-frontend
+  labels:
+    app: coffee-log-frontend
+spec:
+  selector:
+    app: coffee-log-frontend
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: coffee-log-frontend
+  labels:
+    app: coffee-log-frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: coffee-log-frontend
+  template:
+    metadata:
+      labels:
+        app: coffee-log-frontend
+    spec:
+      containers:
+        - name: frontend
+          image: coffee-log-frontend
+          ports:
+            - name: http
+              containerPort: 80
+          env:
+            - name: BACKEND_URL
+              value: http://coffee-log-backend:8000
+            - name: TZ
+              value: Asia/Seoul
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi

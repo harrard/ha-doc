@@ -1,0 +1,42 @@
+alertmanager:
+  config:
+    global:
+      resolve_timeout: 5m
+
+    route:
+      receiver: telegram
+      group_by: ["alertname", "namespace"]
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 4h
+      routes:
+        - receiver: "null"
+          matchers:
+            - alertname =~ "Watchdog|InfoInhibitor"
+        - receiver: telegram
+          matchers:
+            - severity = "info"
+          repeat_interval: 24h
+
+    inhibit_rules:
+      - source_matchers:
+          - severity = "critical"
+        target_matchers:
+          - severity =~ "warning|info"
+        equal: ["alertname", "namespace"]
+
+    receivers:
+      - name: "null"
+
+      - name: telegram
+        telegram_configs:
+          - bot_token_file: /etc/alertmanager/secrets/alertmanager-telegram/token
+            chat_id: <TELEGRAM_CHAT_ID>
+            send_resolved: true
+            parse_mode: ""
+            message: |-
+              {{ if eq .Status "firing" }}[발생]{{ else }}[해제]{{ end }} {{ .CommonLabels.alertname }} ({{ len .Alerts }}건)
+              {{ range .Alerts }}
+              - [{{ .Labels.severity }}] {{ .Annotations.summary }}
+                {{ .Annotations.description }}
+              {{ end }}

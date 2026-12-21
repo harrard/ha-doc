@@ -1,0 +1,22 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: mattermost
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: mattermost
+      rules:
+        - alert: MattermostDown
+          expr: kube_deployment_status_replicas_available{namespace="mattermost", deployment=~"mattermost.*"} < 1
+          for: 5m
+          labels: { severity: critical }
+          annotations:
+            summary: "Mattermost 파드가 5분 이상 가용 상태가 아닙니다"
+        - alert: MattermostPostgresDown
+          expr: kube_statefulset_status_replicas_ready{namespace="mattermost", statefulset="postgres"} < 1
+          for: 5m
+          labels: { severity: critical }
+          annotations:
+            summary: "Mattermost PostgreSQL이 5분 이상 Ready가 아닙니다"

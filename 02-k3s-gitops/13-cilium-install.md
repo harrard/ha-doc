@@ -114,7 +114,7 @@ kubectl get cm -n kube-system cilium-config -o yaml | grep routing-mode ##native
 helm install cilium cilium/cilium --version 1.19.0 \
 --namespace kube-system \
 --set kubeProxyReplacement=true \
---set k8sServiceHost=192.168.219.201 \
+--set k8sServiceHost=192.168.122.30 \
 --set k8sServicePort=6443 \
 --set l2announcements.enabled=true \
 --set externalIPs.enabled=true \

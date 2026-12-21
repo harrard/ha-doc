@@ -1,0 +1,77 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mattermost-data
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mattermost
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: mattermost
+  template:
+    metadata:
+      labels:
+        app: mattermost
+    spec:
+      securityContext:
+        runAsUser: 2000
+        runAsGroup: 2000
+        fsGroup: 2000
+      containers:
+        - name: mattermost
+          image: mattermost/mattermost-team-edition:12.1.0
+          ports:
+            - containerPort: 8065
+          env:
+            - name: MM_SQLSETTINGS_DRIVERNAME
+              value: postgres
+            - name: MM_SQLSETTINGS_DATASOURCE
+              valueFrom: { secretKeyRef: { name: mm-postgres, key: DSN } }
+            - name: MM_CONFIG
+              valueFrom: { secretKeyRef: { name: mm-postgres, key: DSN } }
+            - name: MM_SERVICESETTINGS_SITEURL
+              value: "http://mm.example.com"
+            - name: MM_SERVICESETTINGS_ALLOWCORSFROM
+              value: "http://mm.example.com https://mm.example.com"
+            - name: TZ
+              value: Asia/Seoul
+          startupProbe:
+            httpGet: { path: /api/v4/system/ping, port: 8065 }
+            periodSeconds: 10
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /api/v4/system/ping, port: 8065 }
+            periodSeconds: 15
+          resources:
+            requests: { cpu: 100m, memory: 384Mi }
+            limits: { memory: 1Gi }
+          volumeMounts:
+            - name: data
+              mountPath: /mattermost/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: mattermost-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mattermost
+spec:
+  selector:
+    app: mattermost
+  ports:
+    - port: 8065
+      targetPort: 8065

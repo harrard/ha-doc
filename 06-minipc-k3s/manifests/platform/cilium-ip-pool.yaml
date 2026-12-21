@@ -1,0 +1,9 @@
+apiVersion: "cilium.io/v2"
+kind: CiliumLoadBalancerIPPool
+metadata:
+  name: "loadbalancer-ippool"
+spec:
+  blocks:
+    - cidr: "192.168.0.11/32" 
+  serviceSelector:
+    matchLabels: {} 

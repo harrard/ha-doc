@@ -1,0 +1,101 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: gitea-runner
+  namespace: gitea
+  labels:
+    app: gitea-runner
+spec:
+  serviceName: gitea-runner
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gitea-runner
+  template:
+    metadata:
+      labels:
+        app: gitea-runner
+    spec:
+      containers:
+        # 러너
+        - name: runner
+          image: gitea/act_runner:latest        
+          command:
+            - sh
+            - -c
+            - |
+              until [ -S /var/run/docker.sock ]; do echo "Docker 데몬 대기 중"; sleep 2; done
+              exec /sbin/tini -- run.sh
+          env:
+            - name: DOCKER_HOST
+              value: unix:///var/run/docker.sock
+            - name: CONFIG_FILE
+              value: /config/config.yaml
+            - name: GITEA_INSTANCE_URL
+              value: http://gitea-http.gitea.svc.cluster.local:3000
+            - name: GITEA_RUNNER_REGISTRATION_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: gitea-runner
+                  key: token
+            - name: GITEA_RUNNER_NAME
+              value: minipc-runner
+            - name: GITEA_RUNNER_LABELS
+              value: ubuntu-latest:docker://docker.gitea.com/runner-images:ubuntu-latest
+            - name: TZ
+              value: Asia/Seoul
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: config
+              mountPath: /config
+            - name: docker-run
+              mountPath: /var/run
+
+        #Docker 데몬: 빌드와 작업 컨테이너가 실제로 도는 곳
+        - name: dind
+          image: docker:28-dind
+          args:
+            - --insecure-registry=gitea.example.com  # HTTP 레지스트리
+          env:
+            - name: DOCKER_TLS_CERTDIR
+              value: ""
+
+          securityContext:
+            privileged: true
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 2Gi  # llama-server 와 메모리 경합 방지
+          volumeMounts:
+            - name: docker-run
+              mountPath: /var/run
+            - name: docker-lib
+              mountPath: /var/lib/docker
+
+      volumes:
+        - name: config
+          configMap:
+            name: gitea-runner-config
+        - name: docker-run
+          emptyDir: {}
+        - name: docker-lib
+          emptyDir: {}
+
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: local-path
+        resources:
+          requests:
+            storage: 1Gi
